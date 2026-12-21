@@ -1,9 +1,8 @@
 //! minisearch komut satırı ve tarayıcı arayüzü.
 //!
-//! Çift tıklayınca (argüman olmadan) tarayıcıda arayüzü açar.
+//! Masaüstü penceresi için `minisearch-gui` programına bakın.
 //!
 //! ```text
-//! minisearch                                  # arayüzü aç
 //! minisearch index <yol>... [--out indeks.bin]
 //! minisearch search <sorgu> [--index indeks.bin] [-n 10]
 //! minisearch serve [--index indeks.bin] [--addr 127.0.0.1:8000]
@@ -22,10 +21,7 @@ const USAGE: &str = "\
 minisearch-rs: sıfırdan yazılmış küçük arama motoru
 
 Kullanım:
-  minisearch
-      Tarayıcıda arayüzü açar (klasör ekleme ve arama burada).
-
-  minisearch index <yol>... [--out indeks.bin]
+    minisearch index <yol>... [--out indeks.bin]
       Klasör (özyinelemeli) ve dosyaları indeksler.
       Desteklenen: .txt .md .rst .html .htm
 
@@ -48,8 +44,8 @@ fn main() -> ExitCode {
 
 fn run(args: &[String]) -> Result<(), String> {
     let Some((command, rest)) = args.split_first() else {
-        // Argümansız çalıştırma (çift tıklama): arayüzü aç.
-        return cmd_serve(&[]);
+        println!("{USAGE}");
+        return Ok(());
     };
     match command.as_str() {
         "index" => cmd_index(rest),

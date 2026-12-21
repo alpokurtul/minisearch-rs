@@ -35,11 +35,15 @@ jobs:
       - name: Build
         run: cargo build --release
 
+      - name: Build GUI
+        run: cargo build --release --features gui --bin minisearch-gui
+
       - name: Package
         shell: bash
         run: |
           mkdir -p dist
           cp "target/release/minisearch${{ matrix.ext }}" "dist/minisearch-${{ matrix.target }}${{ matrix.ext }}"
+          cp "target/release/minisearch-gui${{ matrix.ext }}" "dist/minisearch-gui-${{ matrix.target }}${{ matrix.ext }}"
 
       - uses: actions/upload-artifact@v4
         with:

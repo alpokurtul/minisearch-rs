@@ -10,17 +10,18 @@ Rust ile **sıfırdan** yazılmış, **sıfır dış bağımlılıklı** küçü
 - **Alıntı (snippet)**: sonuçta sorgu terimlerinin geçtiği yerin kısa önizlemesi.
 - **İkili indeks dosyası**: kendi biçimimizle kaydet / yükle; bozuk dosyaları reddeder.
 - **HTML ayrıştırıcı**: başlık ve görünür metin; `script`, `style` içerikleri atlanır.
-- **HTTP arayüzü**: `std::net::TcpListener` ile, `/search?q=...` ve JSON için `/api/search?q=...`.
+- **Masaüstü penceresi** (`minisearch-gui`, egui ile): arama, klasör ekleme ve sonuç listesi. Varsayılan derleme bağımlılıksızdır; GUI yalnızca `--features gui` ile derlenir.
+- **HTTP arayüzü** (`minisearch serve`): `std::net::TcpListener` ile, `/search?q=...` ve JSON için `/api/search?q=...`.
 
 ## Hazır programı indirin (Rust gerekmez)
 
 [Releases](https://github.com/alpokurtul/minisearch-rs/releases) sayfasından işletim sisteminize uygun dosyayı indirin:
 
-- Windows: `minisearch-windows-x64.exe`
-- Linux: `minisearch-linux-x64`
-- macOS (Apple Silicon): `minisearch-macos-arm64`
+- Windows: `minisearch-gui-windows-x64.exe` (masaüstü penceresi), `minisearch-windows-x64.exe` (komut satırı)
+- Linux: `minisearch-gui-linux-x64`, `minisearch-linux-x64`
+- macOS (Apple Silicon): `minisearch-gui-macos-arm64`, `minisearch-macos-arm64`
 
-Windows'ta dosyayı çift tıklayın: tarayıcıda arayüz açılır. Oradan klasör ekleyip arama yapabilirsiniz.
+Windows'ta `minisearch-gui-windows-x64.exe` dosyasına çift tıklayın. Açılan pencereden klasör ekleyip arama yapabilirsiniz; sonuca tıklayınca dosya açılır.
 
 Komut satırından da kullanabilirsiniz:
 
@@ -52,7 +53,7 @@ Hafiflik bu projenin temel hedefidir:
 
 ## Kullanım
 
-**Tarayıcı arayüzü:** Programı argümansız çalıştırın (çift tıklama). Tarayıcıda `http://127.0.0.1:8000` açılır; "Klasör ekle" bölümüne bir klasör yolu yazıp indeksleyin, sonra arama kutusunu kullanın.
+**Masaüstü penceresi:** `minisearch-gui` programını çalıştırın. Klasör yolunu yazıp "Klasörü ekle" deyin, sonra arama kutusuna kelime yazın.
 
 Klasördeki belgeleri indeksle (`.txt`, `.md`, `.rst`, `.html`, `.htm`; özyinelemeli):
 
@@ -114,7 +115,7 @@ cargo clippy --all-targets -- -D warnings
 - Kök bulma (stemming) yoktur: "kedi" ile "kediler" farklı terimdir.
 - Noktasız `ı` / noktalı `i` katlaması yapılmaz.
 - HTTP sunucusu basittir: her bağlantı tek istek işler, TLS yoktur, üretim ortamı için tasarlanmamıştır.
-- Web tarayıcısı (crawler) bu sürümde yoktur.
+- Web tarayıcısı (crawler) bu sürümde yoktur; GUI web sayfalarını açmaz, yalnızca yerel dosyaları indeksler.
 
 ## Yol haritası
 

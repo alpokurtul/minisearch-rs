@@ -17,7 +17,15 @@ path = "src/lib.rs"
 name = "minisearch"
 path = "src/main.rs"
 
+# Masaüstü penceresi. Varsayılan derleme bağımlılıksızdır; bu program
+# yalnızca `--features gui` ile derlenir.
+[[bin]]
+name = "minisearch-gui"
+path = "src/bin/gui.rs"
+required-features = ["gui"]
+
 [dependencies]
+eframe = { version = "0.27.2", optional = true }
 
 [profile.release]
 opt-level = "z"
@@ -25,3 +33,6 @@ lto = true
 codegen-units = 1
 panic = "abort"
 strip = true
+
+[features]
+gui = ["dep:eframe"]
