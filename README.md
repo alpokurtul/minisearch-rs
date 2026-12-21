@@ -12,6 +12,23 @@ Rust ile **sıfırdan** yazılmış, **sıfır dış bağımlılıklı** küçü
 - **HTML ayrıştırıcı**: başlık ve görünür metin; `script`, `style` içerikleri atlanır.
 - **HTTP arayüzü**: `std::net::TcpListener` ile, `/search?q=...` ve JSON için `/api/search?q=...`.
 
+## Hazır programı indirin (Rust gerekmez)
+
+[Releases](https://github.com/alpokurtul/minisearch-rs/releases) sayfasından işletim sisteminize uygun dosyayı indirin:
+
+- Windows: `minisearch-windows-x64.exe`
+- Linux: `minisearch-linux-x64`
+- macOS (Apple Silicon): `minisearch-macos-arm64`
+
+Windows'ta dosyayı çift tıklamak yerine komut istemine (cmd) şöyle yazın:
+
+```bat
+minisearch-windows-x64.exe index belgelerim --out indeks.bin
+minisearch-windows-x64.exe serve --index indeks.bin
+```
+
+Windows, indirilen dosyayı tanımadığı için uyarı verebilir (SmartScreen). Dosyayı kendiniz derlemek isterseniz aşağıdaki Kurulum bölümüne bakın.
+
 ## Kurulum
 
 Rust 1.75+ gerekir.
