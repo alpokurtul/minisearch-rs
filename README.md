@@ -1,0 +1,100 @@
+# minisearch-rs
+
+Rust ile **sıfırdan** yazılmış, **sıfır dış bağımlılıklı** küçük bir arama motoru. Yalnızca Rust standart kütüphanesi kullanılır.
+
+İçerdikleri:
+
+- **Tokenizer**: Türkçe'ye duyarlı küçük harf dönüşümü (`İ` → `i`) ve Türkçe/İngilizce durak kelime listesi.
+- **Ters indeks** (inverted index): terim → belge ve frekans eşlemesi.
+- **BM25** sıralaması (`k1 = 1.5`, `b = 0.75`).
+- **Alıntı (snippet)**: sonuçta sorgu terimlerinin geçtiği yerin kısa önizlemesi.
+- **İkili indeks dosyası**: kendi biçimimizle kaydet / yükle; bozuk dosyaları reddeder.
+- **HTML ayrıştırıcı**: başlık ve görünür metin; `script`, `style` içerikleri atlanır.
+- **HTTP arayüzü**: `std::net::TcpListener` ile, `/search?q=...` ve JSON için `/api/search?q=...`.
+
+## Kurulum
+
+Rust 1.75+ gerekir.
+
+```bash
+git clone https://github.com/alpokurtul/minisearch-rs.git
+cd minisearch-rs
+cargo build --release
+./target/release/minisearch --help
+```
+
+## Kullanım
+
+Klasördeki belgeleri indeksle (`.txt`, `.md`, `.rst`, `.html`, `.htm`; özyinelemeli):
+
+```bash
+minisearch index ./belgeler --out indeks.bin
+```
+
+Ara:
+
+```bash
+minisearch search "ters indeks nedir" --index indeks.bin -n 5
+```
+
+Web arayüzünü başlat:
+
+```bash
+minisearch serve --index indeks.bin --addr 127.0.0.1:8000
+# tarayıcıda: http://127.0.0.1:8000
+# JSON:       http://127.0.0.1:8000/api/search?q=bm25
+```
+
+Kütüphane olarak kullanım:
+
+```rust
+use minisearch::Index;
+
+let mut index = Index::new();
+index.add("belge-1", "BM25", "https://example.com/bm25",
+          "BM25, belge uzunluğunu hesaba katan bir sıralama fonksiyonudur.");
+
+for hit in index.search("bm25 sıralama", 10) {
+    println!("{:.4} {} {}", hit.score, hit.title, hit.url);
+}
+```
+
+## Nasıl çalışıyor?
+
+1. **Tokenize**: harf/rakam dizileri alınır, Türkçe'ye duyarlı küçük harfe çevrilir, durak kelimeler atılır.
+2. **İndeksleme**: her terim için hangi belgede kaç kez geçtiği ters indekste tutulur.
+3. **Sorgu**: sorgu terimleri için BM25 puanı hesaplanır; en yüksek `n` belge döner.
+
+```
+puan(t, d) = idf(t) * tf * (k1 + 1) / (tf + k1 * (1 - b + b * |d| / avgdl))
+idf(t)     = ln(1 + (N - df + 0.5) / (df + 0.5))
+```
+
+İkili dosya biçimi `src/index.rs` içinde belgelenmiştir.
+
+## Testler
+
+```bash
+cargo test
+cargo clippy --all-targets -- -D warnings
+```
+
+## Sınırlamalar
+
+- İndeks bellekte tutulur; çok büyük koleksiyonlar için uygun değildir.
+- Kök bulma (stemming) yoktur: "kedi" ile "kediler" farklı terimdir.
+- Noktasız `ı` / noktalı `i` katlaması yapılmaz.
+- HTTP sunucusu basittir: her bağlantı tek istek işler, TLS yoktur, üretim ortamı için tasarlanmamıştır.
+- Web tarayıcısı (crawler) bu sürümde yoktur.
+
+## Yol haritası
+
+- [ ] Web tarayıcısı (önce HTTP, sonra `robots.txt` ve TLS)
+- [ ] Türkçe kök bulma (stemmer)
+- [ ] Konum (positional) indeksi ile ifade araması (`"tam ifade"`)
+- [ ] İndeksi parça parça diske yazma (büyük koleksiyonlar)
+- [ ] Sunucu için iş parçacığı havuzu ve zaman aşımı yönetimi
+
+## Lisans
+
+MIT, ayrıntılar için [LICENSE](LICENSE).

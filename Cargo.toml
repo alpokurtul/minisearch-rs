@@ -1,0 +1,24 @@
+[package]
+name = "minisearch-rs"
+version = "0.1.0"
+edition = "2021"
+rust-version = "1.75"
+description = "Sıfırdan Rust ile yazılmış, bağımlılıksız küçük bir arama motoru (ters indeks + BM25)"
+license = "MIT"
+readme = "README.md"
+keywords = ["search-engine", "inverted-index", "bm25", "turkish"]
+categories = ["text-processing", "command-line-utilities"]
+
+[lib]
+name = "minisearch"
+path = "src/lib.rs"
+
+[[bin]]
+name = "minisearch"
+path = "src/main.rs"
+
+[dependencies]
+
+[profile.release]
+lto = true
+codegen-units = 1
