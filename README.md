@@ -23,6 +23,14 @@ cargo build --release
 ./target/release/minisearch --help
 ```
 
+## Boyut
+
+Hafiflik bu projenin temel hedefidir:
+
+- Release binary: yaklaşık **430 KB** (`opt-level = "z"`, LTO, `strip`, `panic = "abort"`)
+- Bağımlılık: **yok**, yalnızca Rust standart kütüphanesi
+- Çalışma zamanı belleği: indeks boyutuna bağlıdır, ek bir önbellek yoktur
+
 ## Kullanım
 
 Klasördeki belgeleri indeksle (`.txt`, `.md`, `.rst`, `.html`, `.htm`; özyinelemeli):
