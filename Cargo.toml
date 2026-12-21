@@ -1,6 +1,6 @@
 [package]
 name = "minisearch-rs"
-version = "0.1.0"
+version = "0.1.1"
 edition = "2021"
 rust-version = "1.75"
 description = "Sıfırdan Rust ile yazılmış, bağımlılıksız küçük bir arama motoru (ters indeks + BM25)"

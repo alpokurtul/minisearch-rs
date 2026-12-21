@@ -20,11 +20,13 @@ Rust ile **sıfırdan** yazılmış, **sıfır dış bağımlılıklı** küçü
 - Linux: `minisearch-linux-x64`
 - macOS (Apple Silicon): `minisearch-macos-arm64`
 
-Windows'ta dosyayı çift tıklamak yerine komut istemine (cmd) şöyle yazın:
+Windows'ta dosyayı çift tıklayın: tarayıcıda arayüz açılır. Oradan klasör ekleyip arama yapabilirsiniz.
+
+Komut satırından da kullanabilirsiniz:
 
 ```bat
 minisearch-windows-x64.exe index belgelerim --out indeks.bin
-minisearch-windows-x64.exe serve --index indeks.bin
+minisearch-windows-x64.exe search "aranacak kelime" --index indeks.bin
 ```
 
 Windows, indirilen dosyayı tanımadığı için uyarı verebilir (SmartScreen). Dosyayı kendiniz derlemek isterseniz aşağıdaki Kurulum bölümüne bakın.
@@ -49,6 +51,8 @@ Hafiflik bu projenin temel hedefidir:
 - Çalışma zamanı belleği: indeks boyutuna bağlıdır, ek bir önbellek yoktur
 
 ## Kullanım
+
+**Tarayıcı arayüzü:** Programı argümansız çalıştırın (çift tıklama). Tarayıcıda `http://127.0.0.1:8000` açılır; "Klasör ekle" bölümüne bir klasör yolu yazıp indeksleyin, sonra arama kutusunu kullanın.
 
 Klasördeki belgeleri indeksle (`.txt`, `.md`, `.rst`, `.html`, `.htm`; özyinelemeli):
 
