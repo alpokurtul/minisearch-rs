@@ -39,13 +39,13 @@ mod app {
 <html lang="tr"><head><meta charset="utf-8">
 <style>
  html,body{margin:0;height:100%;overflow:hidden;font-family:"Segoe UI",system-ui,sans-serif;background:#e8eaed;user-select:none;color:#202124}
- #tabs{display:flex;align-items:flex-end;height:42px;padding:8px 8px 0;box-sizing:border-box;gap:2px}
- .tab{display:flex;align-items:center;min-width:150px;max-width:240px;height:34px;padding:0 6px 0 12px;box-sizing:border-box;background:#d3d6db;border-radius:9px 9px 0 0;font-size:13px;cursor:default}
+ #tabs{display:flex;align-items:flex-end;height:42px;padding:8px 8px 0;box-sizing:border-box;gap:2px;overflow:hidden;min-width:0}
+ .tab{display:flex;align-items:center;flex:0 1 220px;min-width:56px;height:34px;padding:0 6px 0 12px;box-sizing:border-box;background:#d3d6db;border-radius:9px 9px 0 0;font-size:13px;cursor:default}
  .tab.active{background:#fff}
- .tab .name{flex:1;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+ .tab .name{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
  .tab .x{width:20px;height:20px;border:0;border-radius:50%;background:none;font-size:14px;margin-left:6px;cursor:pointer;color:#5f6368;padding:0;line-height:20px}
  .tab .x:hover{background:#e0e2e5}
- #newtab{width:30px;height:30px;border:0;border-radius:50%;background:none;font-size:20px;cursor:pointer;color:#5f6368;margin-bottom:2px;padding:0}
+ #newtab{flex:0 0 30px;width:30px;height:30px;border:0;border-radius:50%;background:none;font-size:20px;cursor:pointer;color:#5f6368;margin-bottom:2px;padding:0}
  #newtab:hover{background:#c9ccd1}
  #bar{display:flex;align-items:center;gap:4px;height:46px;padding:0 10px;box-sizing:border-box;background:#fff;border-bottom:1px solid #dadce0}
  #brand{display:flex;align-items:center;gap:8px;margin-right:6px;white-space:nowrap;font-size:16px;font-weight:700}
