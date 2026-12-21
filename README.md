@@ -10,6 +10,7 @@ Rust ile **sıfırdan** yazılmış, **sıfır dış bağımlılıklı** küçü
 - **Alıntı (snippet)**: sonuçta sorgu terimlerinin geçtiği yerin kısa önizlemesi.
 - **İkili indeks dosyası**: kendi biçimimizle kaydet / yükle; bozuk dosyaları reddeder.
 - **HTML ayrıştırıcı**: başlık ve görünür metin; `script`, `style` içerikleri atlanır.
+- **Tarayıcı** (`minisearch-browser`, yalnızca Windows): sekmeler, adres çubuğu ve geri/ileri/yenile; sayfaları Windows'un WebView2 (Edge) motoru çizer. Derleme: `cargo build --release --features browser --bin minisearch-browser`.
 - **Masaüstü penceresi** (`minisearch-gui`, egui ile): arama, klasör ekleme ve sonuç listesi. Varsayılan derleme bağımlılıksızdır; GUI yalnızca `--features gui` ile derlenir.
 - **HTTP arayüzü** (`minisearch serve`): `std::net::TcpListener` ile, `/search?q=...` ve JSON için `/api/search?q=...`.
 
@@ -115,7 +116,8 @@ cargo clippy --all-targets -- -D warnings
 - Kök bulma (stemming) yoktur: "kedi" ile "kediler" farklı terimdir.
 - Noktasız `ı` / noktalı `i` katlaması yapılmaz.
 - HTTP sunucusu basittir: her bağlantı tek istek işler, TLS yoktur, üretim ortamı için tasarlanmamıştır.
-- Web tarayıcısı (crawler) bu sürümde yoktur; GUI web sayfalarını açmaz, yalnızca yerel dosyaları indeksler.
+- Web tarayıcısı (crawler) bu sürümde yoktur. `minisearch-gui` yalnızca yerel dosyaları indeksler; web sayfalarını açan tarayıcı ayrı bir programdır (`minisearch-browser`).
+- Tarayıcı yalnızca Windows'ta çalışır ve WebView2 gerektirir (Windows 10/11'de genelde yüklüdür).
 
 ## Yol haritası
 

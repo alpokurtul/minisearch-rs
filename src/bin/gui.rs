@@ -27,11 +27,7 @@ fn main() -> eframe::Result<()> {
             .with_title("minisearch"),
         ..Default::default()
     };
-    eframe::run_native(
-        "minisearch",
-        options,
-        Box::new(|_cc| Box::new(App::load())),
-    )
+    eframe::run_native("minisearch", options, Box::new(|_cc| Box::new(App::load())))
 }
 
 struct App {
