@@ -20,10 +20,11 @@ mod app {
     use wry::dpi::{LogicalPosition, LogicalSize};
     use wry::{PageLoadEvent, Rect, WebView, WebViewBuilder};
 
-    const HOME: &str = "https://duckduckgo.com/";
+    const SEARCH_ENGINE: &str = "https://duckduckgo.com/?q=";
     const TOOLBAR_H: f64 = 88.0;
+    const APP_NAME: &str = "Mini Search Rust";
 
-    const TOOLBAR_HTML: &str = r#"<!doctype html>
+    const TOOLBAR_HTML: &str = r##"<!doctype html>
 <html lang="tr"><head><meta charset="utf-8">
 <style>
  html,body{margin:0;height:100%;overflow:hidden;font-family:system-ui,sans-serif;background:#dee1e6;user-select:none}
@@ -36,6 +37,8 @@ mod app {
  .tab .x:hover{color:#000}
  #newtab{border:0;background:none;font-size:20px;cursor:pointer;width:30px;height:30px;color:#444;margin-bottom:2px}
  #bar{display:flex;align-items:center;gap:6px;height:44px;padding:0 10px;box-sizing:border-box;background:#fff;border-bottom:1px solid #c8c8c8}
+ #brand{display:flex;align-items:center;gap:8px;margin-right:8px;white-space:nowrap;font-size:18px;font-weight:800;color:#111;letter-spacing:-0.3px}
+ #brand span b{color:#2563eb}
  #bar button{width:32px;height:32px;border:0;border-radius:50%;background:none;cursor:pointer;font-size:17px;color:#333}
  #bar button:hover{background:#eceef1}
  #url{flex:1;height:32px;border:1px solid #d0d0d0;border-radius:16px;padding:0 14px;font-size:14px;outline:none;background:#f4f5f7;box-sizing:border-box}
@@ -43,6 +46,7 @@ mod app {
 </style></head><body>
 <div id="tabs"></div>
 <div id="bar">
+ <div id="brand"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" width="28" height="28"><rect width="64" height="64" rx="14" fill="#2563eb"/><circle cx="27" cy="27" r="14" fill="none" stroke="#fff" stroke-width="6"/><line x1="38" y1="38" x2="56" y2="56" stroke="#fff" stroke-width="8" stroke-linecap="round"/></svg><span>Mini <b>Search</b> Rust</span></div>
  <button id="back" title="Geri">&#8592;</button>
  <button id="fwd" title="İleri">&#8594;</button>
  <button id="reload" title="Yenile">&#8635;</button>
@@ -91,7 +95,57 @@ mod app {
    if (document.activeElement !== input) input.value = s.url || '';
  }
 </script>
-</body></html>"#;
+</body></html>"##;
+
+    const START_HTML: &str = r##"<!doctype html>
+<html lang="tr"><head><meta charset="utf-8"><title>Mini Search Rust</title>
+<style>
+ body{margin:0;min-height:100vh;display:flex;flex-direction:column;align-items:center;justify-content:center;font-family:system-ui,sans-serif;background:#f8fafc;color:#111}
+ .logo{width:96px;height:96px}
+ h1{font-size:60px;margin:16px 0 28px;letter-spacing:-1.5px;font-weight:800}
+ h1 b{color:#2563eb}
+ form{width:min(680px,90vw);display:flex}
+ input{flex:1;min-width:0;font-size:18px;padding:15px 22px;border:1px solid #cbd5e1;border-right:0;border-radius:30px 0 0 30px;outline:none;background:#fff}
+ input:focus{border-color:#2563eb}
+ button{font-size:18px;padding:0 28px;border:0;border-radius:0 30px 30px 0;background:#2563eb;color:#fff;cursor:pointer}
+ button:hover{background:#1d4ed8}
+</style></head><body>
+<!--LOGO-->
+<h1>Mini <b>Search</b> Rust</h1>
+<form action="https://duckduckgo.com/" method="get">
+ <input name="q" autofocus placeholder="Arama yapın veya adres yazın" autocomplete="off">
+ <button>Ara</button>
+</form>
+</body></html>"##;
+
+    /// Başlangıç sayfası, bir `data:` adresi olarak açılır.
+    const LOGO_96: &str = r##"<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" width="96" height="96" class="logo"><rect width="64" height="64" rx="14" fill="#2563eb"/><circle cx="27" cy="27" r="14" fill="none" stroke="#fff" stroke-width="6"/><line x1="38" y1="38" x2="56" y2="56" stroke="#fff" stroke-width="8" stroke-linecap="round"/></svg>"##;
+
+    fn start_url() -> String {
+        let html = START_HTML.replace("<!--LOGO-->", LOGO_96);
+        format!("data:text/html;charset=utf-8,{}", encode(&html))
+    }
+
+    /// Pencere simgesi: mavi zemin üzerinde beyaz büyüteç.
+    fn window_icon() -> Option<tao::window::Icon> {
+        const N: u32 = 64;
+        let mut px = vec![0u8; (N * N * 4) as usize];
+        for y in 0..N {
+            for x in 0..N {
+                let (fx, fy) = (x as f32, y as f32);
+                let ring = (((fx - 27.0).powi(2) + (fy - 27.0).powi(2)).sqrt() - 14.0).abs() <= 3.0;
+                let handle = (fx - fy).abs() < 5.0 && (36.0..=58.0).contains(&fx);
+                let (r, g, b) = if ring || handle {
+                    (255, 255, 255)
+                } else {
+                    (37, 99, 235)
+                };
+                let i = ((y * N + x) * 4) as usize;
+                px[i..i + 4].copy_from_slice(&[r, g, b, 255]);
+            }
+        }
+        tao::window::Icon::from_rgba(px, N, N).ok()
+    }
 
     /// Uygulama içi olaylar. Web sayfası ve adres çubuğu geri bildirimleri buradan geçer.
     #[derive(Debug)]
@@ -125,7 +179,9 @@ mod app {
             EventLoopBuilder::<UserEvent>::with_user_event().build();
         let proxy = event_loop.create_proxy();
         let window = WindowBuilder::new()
-            .with_title("minisearch tarayıcı")
+            .with_title(APP_NAME)
+            .with_maximized(true)
+            .with_window_icon(window_icon())
             .with_inner_size(LogicalSize::new(1200.0, 800.0))
             .build(&event_loop)?;
 
@@ -167,7 +223,7 @@ mod app {
                 next_id: 1,
                 proxy,
             };
-            browser.open_tab(HOME)?;
+            browser.open_tab(&start_url())?;
             Ok(browser)
         }
 
@@ -207,7 +263,7 @@ mod app {
             };
             self.tabs.remove(pos);
             if self.tabs.is_empty() {
-                let _ = self.open_tab(HOME);
+                let _ = self.open_tab(&start_url());
                 return;
             }
             if self.active == id {
@@ -298,9 +354,9 @@ mod app {
                 "back" => self.script("history.back()"),
                 "forward" => self.script("history.forward()"),
                 "reload" => self.script("location.reload()"),
-                "home" => self.navigate(HOME),
+                "home" => self.navigate(&start_url()),
                 "newtab" => {
-                    let _ = self.open_tab(HOME);
+                    let _ = self.open_tab(&start_url());
                 }
                 "switch" => {
                     if let Some(id) = id {
@@ -318,7 +374,11 @@ mod app {
 
         /// Adres çubuğunu ve sekme listesini güncel duruma getirir.
         fn push_state(&self) {
-            let url = self.active_tab().map(|t| t.url.clone()).unwrap_or_default();
+            let url = self
+                .active_tab()
+                .map(|t| t.url.clone())
+                .filter(|u| !u.starts_with("data:"))
+                .unwrap_or_default();
             let tabs: Vec<Value> = self
                 .tabs
                 .iter()
@@ -356,10 +416,10 @@ mod app {
     pub fn normalize(input: &str) -> String {
         let t = input.trim();
         if t.is_empty() {
-            return HOME.to_string();
+            return start_url();
         }
         let lower = t.to_ascii_lowercase();
-        if ["http://", "https://", "file://", "about:"]
+        if ["http://", "https://", "file://", "about:", "data:"]
             .iter()
             .any(|p| lower.starts_with(p))
         {
@@ -368,7 +428,7 @@ mod app {
         if !t.contains(char::is_whitespace) && t.contains('.') {
             return format!("https://{t}");
         }
-        format!("https://duckduckgo.com/?q={}", encode(t))
+        format!("{SEARCH_ENGINE}{}", encode(t))
     }
 
     fn encode(s: &str) -> String {
