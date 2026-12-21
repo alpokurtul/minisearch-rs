@@ -38,35 +38,53 @@ mod app {
     const TOOLBAR_HTML: &str = r##"<!doctype html>
 <html lang="tr"><head><meta charset="utf-8">
 <style>
- html,body{margin:0;height:100%;overflow:hidden;font-family:"Segoe UI",system-ui,sans-serif;background:#e8eaed;user-select:none;color:#202124}
- #tabs{display:flex;align-items:flex-end;height:42px;padding:8px 8px 0;box-sizing:border-box;gap:2px;overflow:hidden;min-width:0}
- .tab{display:flex;align-items:center;flex:0 1 220px;min-width:56px;height:34px;padding:0 6px 0 12px;box-sizing:border-box;background:#d3d6db;border-radius:9px 9px 0 0;font-size:13px;cursor:default}
- .tab.active{background:#fff}
- .tab .name{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
- .tab .x{width:20px;height:20px;border:0;border-radius:50%;background:none;font-size:14px;margin-left:6px;cursor:pointer;color:#5f6368;padding:0;line-height:20px}
- .tab .x:hover{background:#e0e2e5}
- #newtab{flex:0 0 30px;width:30px;height:30px;border:0;border-radius:50%;background:none;font-size:20px;cursor:pointer;color:#5f6368;margin-bottom:2px;padding:0}
- #newtab:hover{background:#c9ccd1}
- #bar{display:flex;align-items:center;gap:4px;height:46px;padding:0 10px;box-sizing:border-box;background:#fff;border-bottom:1px solid #dadce0}
- #brand{display:flex;align-items:center;gap:8px;margin-right:6px;white-space:nowrap;font-size:16px;font-weight:700}
- #brand b{color:#2563eb}
- .nav{width:32px;height:32px;border:0;border-radius:50%;background:none;cursor:pointer;font-size:16px;color:#5f6368;padding:0}
- .nav:hover{background:#f1f3f4}
- #url{flex:1;height:34px;border:1px solid transparent;border-radius:17px;padding:0 16px;font-size:14px;outline:none;background:#f1f3f4;box-sizing:border-box;margin:0 6px}
- #url:focus{background:#fff;border-color:#2563eb;box-shadow:0 1px 4px rgba(0,0,0,.15)}
- .pill{height:30px;padding:0 12px;border:0;border-radius:15px;background:#f1f3f4;color:#202124;font-size:13px;cursor:pointer;white-space:nowrap}
- .pill:hover{background:#e3e6ea}
+ html,body{margin:0;height:100%;overflow:hidden;font-family:"Segoe UI",system-ui,sans-serif;background:#fff;user-select:none;color:#202124}
+ #strip{display:flex;align-items:flex-end;height:40px;box-sizing:border-box;background:#bfe6f5;padding-left:6px;overflow:hidden}
+ #logo{width:20px;height:20px;flex:0 0 20px;margin:0 8px 10px 4px;cursor:default}
+ #tabs{display:flex;align-items:flex-end;flex:0 1 auto;min-width:0;height:40px;padding-top:6px;box-sizing:border-box;overflow:hidden}
+ .tab{position:relative;display:flex;align-items:center;flex:0 1 220px;min-width:56px;height:34px;padding:0 4px 0 12px;box-sizing:border-box;background:transparent;border-radius:8px 8px 0 0;font-size:13px;cursor:default;margin-right:1px}
+ .tab:hover{background:rgba(255,255,255,.45)}
+ .tab.active,.tab.active:hover{background:#fff}
+ .tab:not(.active):not(:hover)::after{content:"";position:absolute;right:0;top:9px;height:16px;width:1px;background:#8cc4d8}
+ .tab .name{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;padding-right:4px}
+ .tab .x{width:22px;height:22px;flex:0 0 22px;border:0;border-radius:50%;background:none;font-size:16px;cursor:pointer;color:#5f6368;padding:0;line-height:20px}
+ .tab .x:hover{background:#dadce0}
+ #newtab{flex:0 0 30px;width:30px;height:30px;margin:0 0 3px 6px;border:0;border-radius:50%;background:none;font-size:20px;cursor:pointer;color:#3c4043;padding:0;line-height:28px}
+ #newtab:hover{background:rgba(255,255,255,.55)}
+ #drag{flex:1 1 0;min-width:16px;height:40px}
+ #caps{display:flex;flex:0 0 auto;height:40px}
+ .cap{width:46px;height:40px;border:0;background:none;padding:0;display:flex;align-items:center;justify-content:center;color:#202124;cursor:default}
+ .cap:hover{background:rgba(0,0,0,.08)}
+ .cap.close:hover{background:#c42b1c;color:#fff}
+ .cap svg{width:10px;height:10px;fill:none;stroke:currentColor;stroke-width:1.2}
+ #bar{display:flex;align-items:center;gap:2px;height:48px;padding:0 8px;box-sizing:border-box;background:#fff;border-bottom:1px solid #dadce0}
+ .nav,.ico{width:32px;height:32px;flex:0 0 32px;border:0;border-radius:50%;background:none;cursor:pointer;color:#5f6368;padding:0;display:flex;align-items:center;justify-content:center}
+ .nav:hover,.ico:hover{background:#f1f3f4}
+ .nav svg,.ico svg{width:18px;height:18px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+ #omni{flex:1;display:flex;align-items:center;gap:8px;height:36px;margin:0 6px;padding:0 14px;box-sizing:border-box;background:#dee1e6;border:1px solid transparent;border-radius:18px}
+ #omni:hover{background:#d5d9de}
+ #omni:focus-within{background:#fff;border-color:#2563eb;box-shadow:0 1px 3px rgba(60,64,67,.3)}
+ #omni .omi{width:16px;height:16px;flex:0 0 16px;fill:none;stroke:#5f6368;stroke-width:2;stroke-linecap:round}
+ #url{flex:1;min-width:0;height:100%;border:0;background:transparent;font-size:14px;outline:none;color:#202124;padding:0}
 </style></head><body>
-<div id="tabs"></div>
+<div id="strip">
+ <img id="logo" alt="" src="data:image/png;base64,<!--LOGO_B64-->">
+ <div id="tabs"></div>
+ <div id="drag"></div>
+ <div id="caps">
+  <button class="cap" id="min" title="Küçült"><svg viewBox="0 0 10 10"><path d="M0 5h10"/></svg></button>
+  <button class="cap" id="max" title="Büyüt"><svg viewBox="0 0 10 10"><rect x="0.5" y="0.5" width="9" height="9"/></svg></button>
+  <button class="cap close" id="close" title="Kapat"><svg viewBox="0 0 10 10"><path d="M0 0L10 10M10 0L0 10"/></svg></button>
+ </div>
+</div>
 <div id="bar">
- <div id="brand"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" width="28" height="28"><rect width="64" height="64" rx="14" fill="#2563eb"/><circle cx="27" cy="27" r="14" fill="none" stroke="#fff" stroke-width="6"/><line x1="38" y1="38" x2="56" y2="56" stroke="#fff" stroke-width="8" stroke-linecap="round"/></svg><span>Mini <b>Search</b> Rust</span></div>
- <button class="nav" id="back" title="Geri">&#8592;</button>
- <button class="nav" id="fwd" title="İleri">&#8594;</button>
- <button class="nav" id="reload" title="Yenile">&#8635;</button>
- <button class="nav" id="home" title="Ana sayfa">&#8962;</button>
- <input id="url" type="text" placeholder="Adres veya arama yazın" spellcheck="false" autocomplete="off">
- <button class="pill" id="hist" title="Geçmiş">Geçmiş</button>
- <button class="pill" id="dl" title="İndirilenler">İndirilenler</button>
+ <button class="nav" id="back" title="Geri"><svg viewBox="0 0 24 24"><path d="M19 12H5M12 19l-7-7 7-7"/></svg></button>
+ <button class="nav" id="fwd" title="İleri"><svg viewBox="0 0 24 24"><path d="M5 12h14M12 5l7 7-7 7"/></svg></button>
+ <button class="nav" id="reload" title="Yenile"><svg viewBox="0 0 24 24"><path d="M21 12a9 9 0 1 1-2.64-6.36L21 8"/><path d="M21 3v5h-5"/></svg></button>
+ <button class="nav" id="home" title="Ana sayfa"><svg viewBox="0 0 24 24"><path d="M3 11l9-8 9 8"/><path d="M5 10v10h14V10"/></svg></button>
+ <div id="omni"><svg class="omi" viewBox="0 0 24 24"><circle cx="11" cy="11" r="7"/><path d="M20 20l-4-4"/></svg><input id="url" type="text" placeholder="Adres veya arama yazın" spellcheck="false" autocomplete="off"></div>
+ <button class="ico" id="hist" title="Geçmiş"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></svg></button>
+ <button class="ico" id="dl" title="İndirilenler"><svg viewBox="0 0 24 24"><path d="M12 3v12M7 10l5 5 5-5M4 21h16"/></svg></button>
 </div>
 <script>
  const send = (o) => window.ipc.postMessage(JSON.stringify(o));
@@ -77,6 +95,12 @@ mod app {
  document.getElementById('home').onclick = () => send({cmd:'home'});
  document.getElementById('hist').onclick = () => send({cmd:'history'});
  document.getElementById('dl').onclick = () => send({cmd:'downloads'});
+ document.getElementById('min').onclick = () => send({cmd:'min'});
+ document.getElementById('max').onclick = () => send({cmd:'max'});
+ document.getElementById('close').onclick = () => send({cmd:'quit'});
+ const dragArea = document.getElementById('drag');
+ dragArea.addEventListener('mousedown', (e) => { if (e.button === 0) send({cmd:'drag'}); });
+ dragArea.addEventListener('dblclick', () => send({cmd:'max'}));
  input.addEventListener('keydown', (e) => {
    if (e.key === 'Enter') { send({cmd:'navigate', input: input.value}); input.blur(); }
    if (e.key === 'Escape') { input.blur(); }
@@ -135,7 +159,10 @@ mod app {
 </form>
 </body></html>"##;
 
-    const LOGO_96: &str = r##"<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" width="96" height="96" class="logo"><rect width="64" height="64" rx="14" fill="#2563eb"/><circle cx="27" cy="27" r="14" fill="none" stroke="#fff" stroke-width="6"/><line x1="38" y1="38" x2="56" y2="56" stroke="#fff" stroke-width="8" stroke-linecap="round"/></svg>"##;
+    /// Logo (128 piksel PNG, base64). Dosya derleme sırasında programın içine gömülür.
+    const LOGO_B64: &str = include_str!("../../assets/logo-128.b64");
+    /// Pencere simgesi: 64x64 ham RGBA pikseller.
+    const ICON_RGBA: &[u8] = include_bytes!("../../assets/icon-64.rgba");
 
     const LIST_CSS: &str = "body{margin:0;font-family:\"Segoe UI\",system-ui,sans-serif;background:#f8f9fa;color:#202124}\
 header{background:#fff;padding:22px 32px;border-bottom:1px solid #e0e0e0}\
@@ -192,6 +219,7 @@ li span{color:#5f6368;font-size:12px;word-break:break-all}\
         let proxy = event_loop.create_proxy();
         let window = WindowBuilder::new()
             .with_title(APP_NAME)
+            .with_decorations(false)
             .with_maximized(true)
             .with_window_icon(window_icon())
             .with_inner_size(LogicalSize::new(1200.0, 800.0))
@@ -210,6 +238,9 @@ li span{color:#5f6368;font-size:12px;word-break:break-all}\
                     event: WindowEvent::Resized(_),
                     ..
                 } => browser.layout(),
+                Event::UserEvent(UserEvent::Ipc(body)) if is_quit(&body) => {
+                    *control_flow = ControlFlow::Exit
+                }
                 Event::UserEvent(ev) => browser.handle(ev),
                 _ => {}
             }
@@ -224,7 +255,7 @@ li span{color:#5f6368;font-size:12px;word-break:break-all}\
         ) -> Result<Self, wry::Error> {
             let ipc_proxy = proxy.clone();
             let toolbar = WebViewBuilder::new()
-                .with_html(TOOLBAR_HTML)
+                .with_html(toolbar_html())
                 .with_bounds(toolbar_rect(&window))
                 .with_ipc_handler(move |req| {
                     let _ = ipc_proxy.send_event(UserEvent::Ipc(req.into_body()));
@@ -409,6 +440,11 @@ li span{color:#5f6368;font-size:12px;word-break:break-all}\
                     let input = msg["input"].as_str().unwrap_or("").to_string();
                     self.navigate(&input);
                 }
+                "min" => self.window.set_minimized(true),
+                "max" => self.window.set_maximized(!self.window.is_maximized()),
+                "drag" => {
+                    let _ = self.window.drag_window();
+                }
                 "back" => self.script("history.back()"),
                 "forward" => self.script("history.forward()"),
                 "reload" => self.script("location.reload()"),
@@ -497,6 +533,13 @@ li span{color:#5f6368;font-size:12px;word-break:break-all}\
     }
 
     /// Programın bulunduğu klasör: geçmiş ve indirme dosyaları burada tutulur.
+    /// Kapat düğmesinden gelen komut mu? Bu komut programı tamamen kapatır.
+    fn is_quit(body: &str) -> bool {
+        serde_json::from_str::<Value>(body)
+            .map(|v| v["cmd"] == "quit")
+            .unwrap_or(false)
+    }
+
     fn data_dir() -> PathBuf {
         std::env::current_exe()
             .ok()
@@ -564,29 +607,21 @@ li span{color:#5f6368;font-size:12px;word-break:break-all}\
 
     /// Başlangıç sayfası, bir `data:` adresi olarak açılır.
     fn start_url() -> String {
-        let html = START_HTML.replace("<!--LOGO-->", LOGO_96);
+        let logo = format!(
+            "<img class=\"logo\" width=\"96\" height=\"96\" alt=\"\" src=\"data:image/png;base64,{LOGO_B64}\">"
+        );
+        let html = START_HTML.replace("<!--LOGO-->", &logo);
         format!("data:text/html;charset=utf-8,{}", encode(&html))
     }
 
-    /// Pencere simgesi: mavi zemin üzerinde beyaz büyüteç.
+    /// Araç çubuğu HTML'i; logo gömülü olarak eklenir.
+    fn toolbar_html() -> String {
+        TOOLBAR_HTML.replace("<!--LOGO_B64-->", LOGO_B64)
+    }
+
+    /// Pencere simgesi: logonun 64x64 hali.
     fn window_icon() -> Option<tao::window::Icon> {
-        const N: u32 = 64;
-        let mut px = vec![0u8; (N * N * 4) as usize];
-        for y in 0..N {
-            for x in 0..N {
-                let (fx, fy) = (x as f32, y as f32);
-                let ring = (((fx - 27.0).powi(2) + (fy - 27.0).powi(2)).sqrt() - 14.0).abs() <= 3.0;
-                let handle = (fx - fy).abs() < 5.0 && (36.0..=58.0).contains(&fx);
-                let (r, g, b) = if ring || handle {
-                    (255, 255, 255)
-                } else {
-                    (37, 99, 235)
-                };
-                let i = ((y * N + x) * 4) as usize;
-                px[i..i + 4].copy_from_slice(&[r, g, b, 255]);
-            }
-        }
-        tao::window::Icon::from_rgba(px, N, N).ok()
+        tao::window::Icon::from_rgba(ICON_RGBA.to_vec(), 64, 64).ok()
     }
 
     fn logical_size(window: &Window) -> (f64, f64) {

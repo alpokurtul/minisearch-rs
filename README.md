@@ -20,7 +20,6 @@ Rust ile **sıfırdan** yazılmış, **sıfır dış bağımlılıklı** küçü
 
 - Windows: `minisearch-gui-windows-x64.exe` (masaüstü penceresi), `minisearch-windows-x64.exe` (komut satırı)
 - Linux: `minisearch-gui-linux-x64`, `minisearch-linux-x64`
-- macOS (Apple Silicon): `minisearch-gui-macos-arm64`, `minisearch-macos-arm64`
 
 Windows'ta `minisearch-gui-windows-x64.exe` dosyasına çift tıklayın. Açılan pencereden klasör ekleyip arama yapabilirsiniz; sonuca tıklayınca dosya açılır.
 
