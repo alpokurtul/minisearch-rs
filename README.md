@@ -2,6 +2,8 @@
 
 Rust ile **sıfırdan** yazılmış, **sıfır dış bağımlılıklı** küçük bir arama motoru. Yalnızca Rust standart kütüphanesi kullanılır.
 
+> **Platform desteği: yalnızca Windows x64.** Linux ve macOS derlemeleri desteklenmez.
+
 İçerdikleri:
 
 - **Tokenizer**: Türkçe'ye duyarlı küçük harf dönüşümü (`İ` → `i`) ve Türkçe/İngilizce durak kelime listesi.
@@ -10,70 +12,78 @@ Rust ile **sıfırdan** yazılmış, **sıfır dış bağımlılıklı** küçü
 - **Alıntı (snippet)**: sonuçta sorgu terimlerinin geçtiği yerin kısa önizlemesi.
 - **İkili indeks dosyası**: kendi biçimimizle kaydet / yükle; bozuk dosyaları reddeder.
 - **HTML ayrıştırıcı**: başlık ve görünür metin; `script`, `style` içerikleri atlanır.
-- **Tarayıcı** (`minisearch-browser`, yalnızca Windows): sekmeler, adres çubuğu ve geri/ileri/yenile; sayfaları Windows'un WebView2 (Edge) motoru çizer. Derleme: `cargo build --release --features browser --bin minisearch-browser`.
-- **Masaüstü penceresi** (`minisearch-gui`, egui ile): arama, klasör ekleme ve sonuç listesi. Varsayılan derleme bağımlılıksızdır; GUI yalnızca `--features gui` ile derlenir.
+- **Tarayıcı** (`minisearch-browser`): sekmeler, adres çubuğu ve geri/ileri/yenile; sayfaları Windows WebView2 (Edge) motoru çizer.
+- **Masaüstü penceresi** (`minisearch-gui`, egui ile): arama, klasör ekleme ve sonuç listesi.
 - **HTTP arayüzü** (`minisearch serve`): `std::net::TcpListener` ile, `/search?q=...` ve JSON için `/api/search?q=...`.
 
 ## Hazır programı indirin (Rust gerekmez)
 
-[Releases](https://github.com/alpokurtul/minisearch-rs/releases) sayfasından işletim sisteminize uygun dosyayı indirin:
+[Releases](https://github.com/alpokurtul/minisearch-rs/releases) sayfasından Windows x64 için imzalı EXE dosyalarını indirin:
 
-- Windows: `minisearch-gui-windows-x64.exe` (masaüstü penceresi), `minisearch-windows-x64.exe` (komut satırı)
-- Linux: `minisearch-gui-linux-x64`, `minisearch-linux-x64`
+- `minisearch-gui-windows-x64.exe` — masaüstü penceresi
+- `minisearch-windows-x64.exe` — komut satırı
+- `minisearch-browser-windows-x64.exe` — tarayıcı
 
-Windows'ta `minisearch-gui-windows-x64.exe` dosyasına çift tıklayın. Açılan pencereden klasör ekleyip arama yapabilirsiniz; sonuca tıklayınca dosya açılır.
+Tarayıcı Windows WebView2 gerektirir. Windows 10/11 sistemlerinde genellikle yüklüdür.
 
-Komut satırından da kullanabilirsiniz:
+## Kurulum ve derleme
 
-```bat
-minisearch-windows-x64.exe index belgelerim --out indeks.bin
-minisearch-windows-x64.exe search "aranacak kelime" --index indeks.bin
-```
+Windows 10/11 x64 ve Rust 1.75+ gerekir.
 
-Windows, indirilen dosyayı tanımadığı için uyarı verebilir (SmartScreen). Dosyayı kendiniz derlemek isterseniz aşağıdaki Kurulum bölümüne bakın.
-
-## Kurulum
-
-Rust 1.75+ gerekir.
-
-```bash
+```powershell
 git clone https://github.com/alpokurtul/minisearch-rs.git
 cd minisearch-rs
 cargo build --release
-./target/release/minisearch --help
+.\target\release\minisearch.exe --help
 ```
+
+İsteğe bağlı arayüzleri derlemek için:
+
+```powershell
+cargo build --release --features gui --bin minisearch-gui
+cargo build --release --features browser --bin minisearch-browser
+```
+
+## EXE dijital imzası
+
+Yayınlanan tüm EXE dosyaları Windows Authenticode ile SHA-256 kullanılarak imzalanır ve RFC 3161 zaman damgası alır. GitHub Actions sürüm iş akışı imzayı doğrulamadan dosyaları yayınlamaz.
+
+Depo yöneticisi, GitHub Actions secrets bölümüne şu iki değeri eklemelidir:
+
+- `WINDOWS_CERTIFICATE_BASE64`: kod imzalama sertifikasının PFX dosyasının Base64 içeriği.
+- `WINDOWS_CERTIFICATE_PASSWORD`: PFX parolası.
+
+Özel anahtarı veya PFX parolasını depoya, kaynak koda ya da loglara eklemeyin. Geçerli bir kod imzalama sertifikası olmadan yayın işi bilerek başarısız olur. İmzalama, yayınlanan dosyanın yayıncı kimliğini ve bütünlüğünü doğrulamaya yardımcı olur; tek başına SmartScreen itibar uyarılarının hemen kalkacağını garanti etmez.
 
 ## Boyut
 
 Hafiflik bu projenin temel hedefidir:
 
-- Release binary: yaklaşık **430 KB** (`opt-level = "z"`, LTO, `strip`, `panic = "abort"`)
-- Bağımlılık: **yok**, yalnızca Rust standart kütüphanesi
-- Çalışma zamanı belleği: indeks boyutuna bağlıdır, ek bir önbellek yoktur
+- Release binary: yaklaşık **430 KB** (CLI için; GUI ve tarayıcı daha büyüktür).
+- Çekirdek arama motoru: yalnızca Rust standart kütüphanesi.
+- Çalışma zamanı belleği: indeks boyutuna bağlıdır.
 
 ## Kullanım
 
-**Masaüstü penceresi:** `minisearch-gui` programını çalıştırın. Klasör yolunu yazıp "Klasörü ekle" deyin, sonra arama kutusuna kelime yazın.
-
 Klasördeki belgeleri indeksle (`.txt`, `.md`, `.rst`, `.html`, `.htm`; özyinelemeli):
 
-```bash
-minisearch index ./belgeler --out indeks.bin
+```powershell
+.\target\release\minisearch.exe index .\belgeler --out indeks.bin
 ```
 
 Ara:
 
-```bash
-minisearch search "ters indeks nedir" --index indeks.bin -n 5
+```powershell
+.\target\release\minisearch.exe search "ters indeks nedir" --index indeks.bin -n 5
 ```
 
 Web arayüzünü başlat:
 
-```bash
-minisearch serve --index indeks.bin --addr 127.0.0.1:8000
-# tarayıcıda: http://127.0.0.1:8000
-# JSON:       http://127.0.0.1:8000/api/search?q=bm25
+```powershell
+.\target\release\minisearch.exe serve --index indeks.bin --addr 127.0.0.1:8000
 ```
+
+Tarayıcıda `http://127.0.0.1:8000`, JSON için `http://127.0.0.1:8000/api/search?q=bm25` adresini açın.
 
 Kütüphane olarak kullanım:
 
@@ -104,7 +114,7 @@ idf(t)     = ln(1 + (N - df + 0.5) / (df + 0.5))
 
 ## Testler
 
-```bash
+```powershell
 cargo test
 cargo clippy --all-targets -- -D warnings
 ```
@@ -115,8 +125,7 @@ cargo clippy --all-targets -- -D warnings
 - Kök bulma (stemming) yoktur: "kedi" ile "kediler" farklı terimdir.
 - Noktasız `ı` / noktalı `i` katlaması yapılmaz.
 - HTTP sunucusu basittir: her bağlantı tek istek işler, TLS yoktur, üretim ortamı için tasarlanmamıştır.
-- Web tarayıcısı (crawler) bu sürümde yoktur. `minisearch-gui` yalnızca yerel dosyaları indeksler; web sayfalarını açan tarayıcı ayrı bir programdır (`minisearch-browser`).
-- Tarayıcı yalnızca Windows'ta çalışır ve WebView2 gerektirir (Windows 10/11'de genelde yüklüdür).
+- Web tarayıcısı (crawler) bu sürümde yoktur; `minisearch-gui` yalnızca yerel dosyaları indeksler.
 
 ## Yol haritası
 
