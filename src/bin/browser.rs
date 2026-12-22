@@ -26,14 +26,26 @@ mod app {
     use tao::event_loop::{ControlFlow, EventLoop, EventLoopBuilder, EventLoopProxy};
     use tao::window::{Window, WindowBuilder};
     use wry::dpi::{LogicalPosition, LogicalSize};
-    use wry::{PageLoadEvent, Rect, WebView, WebViewBuilder};
+    use wry::{PageLoadEvent, ProxyConfig, ProxyEndpoint, Rect, WebView, WebViewBuilder};
 
     const APP_NAME: &str = "Mini Search Rust";
-    const SEARCH_ENGINE: &str = "https://duckduckgo.com/?q=";
     const TOOLBAR_H: f64 = 88.0;
     const HISTORY_FILE: &str = "gecmis.tsv";
     const DOWNLOADS_FILE: &str = "indirilenler.tsv";
     const LIST_LIMIT: usize = 200;
+    const SETTINGS_FILE: &str = "ayarlar.json";
+    const SETTING_KEYS: &[&str] = &[
+        "tema",
+        "efektler",
+        "ram_tasarrufu",
+        "arama_motoru",
+        "proxy_tur",
+        "proxy_host",
+        "proxy_port",
+    ];
+    const TEMALAR: &[&str] = &["sade", "neon", "parlak", "sistem"];
+    const ARAMA_MOTORLARI: &[&str] = &["duckduckgo", "google", "bing"];
+    const PROXY_TURLERI: &[&str] = &["yok", "http", "socks5"];
 
     const TOOLBAR_HTML: &str = r##"<!doctype html>
 <html lang="tr"><head><meta charset="utf-8">
@@ -66,6 +78,25 @@ mod app {
  #omni:focus-within{background:#fff;border-color:#2563eb;box-shadow:0 1px 3px rgba(60,64,67,.3)}
  #omni .omi{width:16px;height:16px;flex:0 0 16px;fill:none;stroke:#5f6368;stroke-width:2;stroke-linecap:round}
  #url{flex:1;min-width:0;height:100%;border:0;background:transparent;font-size:14px;outline:none;color:#202124;padding:0}
+ html[data-efekt="false"] *{transition:none!important;animation:none!important}
+ html[data-tema=neon] body{background:#070b16}
+ html[data-tema=neon] #strip{background:#0a1020}
+ html[data-tema=neon] #bar{background:#0d1426;border-bottom-color:#1e2a4a}
+ html[data-tema=neon] .tab{color:#cbd5e1}
+ html[data-tema=neon] .tab.active{background:#0d1426;box-shadow:inset 0 2px 0 #22d3ee}
+ html[data-tema=neon] .tab:hover{background:rgba(34,211,238,.08)}
+ html[data-tema=neon] #newtab,html[data-tema=neon] .tab .x,html[data-tema=neon] .cap,html[data-tema=neon] .nav,html[data-tema=neon] .ico{color:#e2e8f0}
+ html[data-tema=neon] .nav:hover,html[data-tema=neon] .ico:hover{background:#16213a}
+ html[data-tema=neon] #omni{background:#16213a}
+ html[data-tema=neon] #omni .omi{stroke:#22d3ee}
+ html[data-tema=neon] #url{color:#e2e8f0}
+ html[data-tema=neon] #omni:focus-within{background:#0d1426;border-color:#22d3ee;box-shadow:0 0 12px rgba(34,211,238,.45)}
+ html[data-tema=neon] #logo{filter:drop-shadow(0 0 6px #22d3ee)}
+ html[data-tema=parlak] #strip{background:#ffd23f}
+ html[data-tema=parlak] .tab.active{background:#fff}
+ html[data-tema=parlak] #bar{border-bottom:2px solid #ffd23f}
+ html[data-tema=parlak] #omni:focus-within{border-color:#ff2d75;box-shadow:0 0 0 2px rgba(255,45,117,.25)}
+ html[data-tema=parlak] .nav,html[data-tema=parlak] .ico{color:#202124}
 </style></head><body>
 <div id="strip">
  <img id="logo" alt="" src="data:image/png;base64,<!--LOGO_B64-->">
@@ -83,6 +114,7 @@ mod app {
  <button class="nav" id="reload" title="Yenile"><svg viewBox="0 0 24 24"><path d="M21 12a9 9 0 1 1-2.64-6.36L21 8"/><path d="M21 3v5h-5"/></svg></button>
  <button class="nav" id="home" title="Ana sayfa"><svg viewBox="0 0 24 24"><path d="M3 11l9-8 9 8"/><path d="M5 10v10h14V10"/></svg></button>
  <div id="omni"><svg class="omi" viewBox="0 0 24 24"><circle cx="11" cy="11" r="7"/><path d="M20 20l-4-4"/></svg><input id="url" type="text" placeholder="Adres veya arama yazın" spellcheck="false" autocomplete="off"></div>
+ <button class="ico" id="settings" title="Ayarlar"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="3"/><circle cx="12" cy="12" r="9" stroke-dasharray="4 3"/></svg></button>
  <button class="ico" id="hist" title="Geçmiş"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></svg></button>
  <button class="ico" id="dl" title="İndirilenler"><svg viewBox="0 0 24 24"><path d="M12 3v12M7 10l5 5 5-5M4 21h16"/></svg></button>
 </div>
@@ -94,6 +126,7 @@ mod app {
  document.getElementById('reload').onclick = () => send({cmd:'reload'});
  document.getElementById('home').onclick = () => send({cmd:'home'});
  document.getElementById('hist').onclick = () => send({cmd:'history'});
+ document.getElementById('settings').onclick = () => send({cmd:'open_settings'});
  document.getElementById('dl').onclick = () => send({cmd:'downloads'});
  document.getElementById('min').onclick = () => send({cmd:'min'});
  document.getElementById('max').onclick = () => send({cmd:'max'});
@@ -106,6 +139,14 @@ mod app {
    if (e.key === 'Escape') { input.blur(); }
  });
  input.addEventListener('focus', () => input.select());
+
+ function applyTema(t, efekt) {
+   let tema = t;
+   if (t === 'sistem') tema = matchMedia('(prefers-color-scheme: dark)').matches ? 'neon' : 'sade';
+   document.documentElement.dataset.tema = tema;
+   document.documentElement.dataset.efekt = String(efekt);
+ }
+ __INIT__
 
  function render(s) {
    const tabs = document.getElementById('tabs');
@@ -135,6 +176,112 @@ mod app {
    tabs.appendChild(plus);
    if (document.activeElement !== input) input.value = s.url || '';
  }
+</script>
+</body></html>"##;
+
+    const SETTINGS_HTML: &str = r##"<!doctype html>
+<html lang="tr"><head><meta charset="utf-8">
+<style>
+ html,body{margin:0;height:100%;font-family:"Segoe UI",system-ui,sans-serif;background:#f1f3f4;color:#202124;overflow:hidden;user-select:none}
+ .wrap{display:flex;height:100%}
+ nav{width:230px;flex:0 0 230px;background:#fff;border-right:1px solid #dadce0;padding:16px 0;overflow:auto}
+ nav h2{font-size:20px;font-weight:600;margin:4px 20px 16px}
+ nav button{display:block;width:calc(100% - 10px);text-align:left;padding:10px 20px;border:0;background:none;font-size:14px;cursor:pointer;color:#202124;border-radius:0 20px 20px 0;margin:0 10px 2px 0;box-sizing:border-box}
+ nav button:hover{background:#f1f3f4}
+ nav button.on{background:#e8f0fe;color:#1a73e8;font-weight:600}
+ nav #geri{color:#5f6368;margin-bottom:12px}
+ main{flex:1;padding:28px 40px;overflow:auto}
+ main h1{font-size:22px;font-weight:600;margin:0 0 20px}
+ .row{display:flex;align-items:center;justify-content:space-between;gap:20px;background:#fff;border-radius:10px;padding:14px 18px;margin-bottom:10px;box-shadow:0 1px 2px rgba(60,64,67,.15)}
+ .row small{display:block;color:#5f6368;font-size:12px;margin-top:4px;line-height:1.4}
+ select,input[type=text]{font-size:14px;padding:8px 10px;border:1px solid #c4c7c5;border-radius:8px;min-width:220px;background:#fff;color:#202124}
+ select:focus,input:focus{outline:2px solid #1a73e8;outline-offset:-1px}
+ .sw{position:relative;width:44px;height:24px;flex:0 0 44px;display:inline-block}
+ .sw input{opacity:0;width:0;height:0;position:absolute}
+ .sw span{position:absolute;inset:0;background:#9aa0a6;border-radius:24px;cursor:pointer;transition:background .2s}
+ .sw span:before{content:"";position:absolute;width:18px;height:18px;left:3px;top:3px;background:#fff;border-radius:50%;transition:transform .2s}
+ .sw input:checked + span{background:#1a73e8}
+ .sw input:checked + span:before{transform:translateX(20px)}
+ .btn{padding:8px 16px;border:1px solid #c4c7c5;border-radius:8px;background:#fff;cursor:pointer;font-size:14px;color:#202124}
+ .btn:hover{background:#f1f3f4}
+ .btn.danger{color:#b3261e;border-color:#f2b8b5}
+ .note{font-size:13px;color:#5f6368;margin:6px 2px 14px;line-height:1.5}
+ .hide{display:none}
+ .sub{font-size:13px;color:#5f6368}
+</style></head><body>
+<div class="wrap">
+ <nav>
+  <h2>Ayarlar</h2>
+  <button id="geri">← Tarayıcıya dön</button>
+  <button data-sec="genel" class="on">Genel</button>
+  <button data-sec="gorunum">Görünüm</button>
+  <button data-sec="ag">Ağ ve proxy</button>
+  <button data-sec="gizlilik">Gizlilik</button>
+  <button data-sec="hakkinda">Hakkında</button>
+ </nav>
+ <main>
+  <section id="genel">
+   <h1>Genel</h1>
+   <div class="row"><div>Arama motoru<small>Adres çubuğundan yapılan aramalar bu motorda açılır</small></div>
+    <select data-key="arama_motoru"><option value="duckduckgo">DuckDuckGo</option><option value="google">Google</option><option value="bing">Bing</option></select></div>
+   <div class="row"><div>Kurulum paketi<small id="paketAciklama"></small></div><span id="paket" class="sub"></span></div>
+  </section>
+  <section id="gorunum" class="hide">
+   <h1>Görünüm</h1>
+   <div class="row"><div>Tema<small>Sade, neon, parlak ya da sistem ayarını izleyen tema</small></div>
+    <select data-key="tema"><option value="sade">Sade</option><option value="neon">Neon</option><option value="parlak">Parlak</option><option value="sistem">Sistem</option></select></div>
+   <div class="row"><div>Efektler<small>Düğme ve sekme animasyonları</small></div>
+    <label class="sw"><input type="checkbox" data-key="efektler"><span></span></label></div>
+  </section>
+  <section id="ag" class="hide">
+   <h1>Ağ ve proxy</h1>
+   <p class="note">Kendi proxy sunucunuz varsa buradan bağlanabilirsiniz. Ayarlar yeni sekmelerde uygulanır. Tam etki için tarayıcıyı yeniden açın.</p>
+   <div class="row"><div>Proxy türü</div>
+    <select data-key="proxy_tur"><option value="yok">Kapalı</option><option value="http">HTTP</option><option value="socks5">SOCKS5</option></select></div>
+   <div class="row"><div>Sunucu adresi</div><input type="text" data-key="proxy_host" placeholder="ornek.com" spellcheck="false"></div>
+   <div class="row"><div>Port</div><input type="text" data-key="proxy_port" placeholder="1080" inputmode="numeric" spellcheck="false"></div>
+  </section>
+  <section id="gizlilik" class="hide">
+   <h1>Gizlilik</h1>
+   <div class="row"><div>Geçmişi temizle<small>Kayıtlı ziyaret listesini siler</small></div><button class="btn danger" id="gecmisSil">Temizle</button></div>
+   <div class="row"><div>İndirme listesini temizle<small>Kayıtları siler, indirilen dosyalara dokunmaz</small></div><button class="btn danger" id="indirmeSil">Temizle</button></div>
+  </section>
+  <section id="hakkinda" class="hide">
+   <h1>Hakkında</h1>
+   <div class="row"><div>Mini Search Rust<small>Sürüm <span id="surum"></span> · MIT lisansı</small></div></div>
+   <div class="row"><div>Ayarları sıfırla<small>Tüm tercihler varsayılan değerlerine döner</small></div><button class="btn danger" id="sifirla">Sıfırla</button></div>
+  </section>
+ </main>
+</div>
+<script>
+ const send = (o) => window.ipc.postMessage(JSON.stringify(o));
+ const secs = document.querySelectorAll('nav button[data-sec]');
+ secs.forEach(b => b.onclick = () => {
+   secs.forEach(x => x.classList.toggle('on', x === b));
+   document.querySelectorAll('main section').forEach(s => s.classList.toggle('hide', s.id !== b.dataset.sec));
+ });
+ document.getElementById('geri').onclick = () => send({cmd:'close'});
+ document.querySelectorAll('[data-key]').forEach(el => {
+   el.addEventListener('change', () => {
+     const value = el.type === 'checkbox' ? el.checked : el.value;
+     send({cmd:'set', key: el.dataset.key, value});
+   });
+ });
+ document.getElementById('gecmisSil').onclick = () => send({cmd:'clear_history'});
+ document.getElementById('indirmeSil').onclick = () => send({cmd:'clear_downloads'});
+ document.getElementById('sifirla').onclick = () => send({cmd:'reset'});
+ function renderSettings(s) {
+   document.querySelectorAll('[data-key]').forEach(el => {
+     const k = el.dataset.key;
+     if (el.type === 'checkbox') el.checked = !!s[k];
+     else if (document.activeElement !== el) el.value = s[k] ?? '';
+   });
+   const premium = s.paket === 'premium';
+   document.getElementById('paket').textContent = premium ? 'Premium' : 'Normal';
+   document.getElementById('paketAciklama').textContent = premium ? 'Tüm ayarlar açık gelir' : 'Sade görünüm, RAM tasarrufu açık';
+   document.getElementById('surum').textContent = s.surum || '';
+ }
+ send({cmd:'ready'});
 </script>
 </body></html>"##;
 
@@ -194,6 +341,8 @@ li span{color:#5f6368;font-size:12px;word-break:break-all}\
         OpenTab(String),
         /// Bir indirme bitti.
         DownloadDone { url: String, path: String, ok: bool },
+        /// Ayarlar sayfasından gelen JSON komutu.
+        SettingsIpc(String),
     }
 
     struct Tab {
@@ -211,6 +360,9 @@ li span{color:#5f6368;font-size:12px;word-break:break-all}\
         next_id: u32,
         proxy: EventLoopProxy<UserEvent>,
         dir: PathBuf,
+        ayarlar: Value,
+        settings_view: Option<WebView>,
+        settings_open: bool,
     }
 
     pub fn run() -> Result<(), Box<dyn std::error::Error>> {
@@ -253,9 +405,10 @@ li span{color:#5f6368;font-size:12px;word-break:break-all}\
             proxy: EventLoopProxy<UserEvent>,
             dir: PathBuf,
         ) -> Result<Self, wry::Error> {
+            let ayarlar = load_settings(&dir);
             let ipc_proxy = proxy.clone();
             let toolbar = WebViewBuilder::new()
-                .with_html(toolbar_html())
+                .with_html(toolbar_html(&ayarlar))
                 .with_bounds(toolbar_rect(&window))
                 .with_ipc_handler(move |req| {
                     let _ = ipc_proxy.send_event(UserEvent::Ipc(req.into_body()));
@@ -270,6 +423,9 @@ li span{color:#5f6368;font-size:12px;word-break:break-all}\
                 next_id: 1,
                 proxy,
                 dir,
+                ayarlar,
+                settings_view: None,
+                settings_open: false,
             };
             browser.open_tab(&start_url())?;
             Ok(browser)
@@ -283,7 +439,7 @@ li span{color:#5f6368;font-size:12px;word-break:break-all}\
             let title_proxy = self.proxy.clone();
             let popup_proxy = self.proxy.clone();
             let download_proxy = self.proxy.clone();
-            let view = WebViewBuilder::new()
+            let mut builder = WebViewBuilder::new()
                 .with_url(url)
                 .with_bounds(content_rect(&self.window))
                 .with_on_page_load_handler(move |event: PageLoadEvent, loaded: String| {
@@ -312,8 +468,11 @@ li span{color:#5f6368;font-size:12px;word-break:break-all}\
                             ok,
                         });
                     },
-                )
-                .build_as_child(&self.window)?;
+                );
+            if let Some(cfg) = proxy_config(&self.ayarlar) {
+                builder = builder.with_proxy_config(cfg);
+            }
+            let view = builder.build_as_child(&self.window)?;
 
             self.tabs.push(Tab {
                 id,
@@ -322,6 +481,7 @@ li span{color:#5f6368;font-size:12px;word-break:break-all}\
                 title: "Yeni sekme".to_string(),
             });
             self.active = id;
+            self.settings_open = false;
             self.show_active();
             self.push_state();
             Ok(())
@@ -332,6 +492,7 @@ li span{color:#5f6368;font-size:12px;word-break:break-all}\
                 return;
             };
             self.tabs.remove(pos);
+            self.settings_open = false;
             if self.tabs.is_empty() {
                 let _ = self.open_tab(&start_url());
                 return;
@@ -345,18 +506,28 @@ li span{color:#5f6368;font-size:12px;word-break:break-all}\
 
         fn switch_to(&mut self, id: u32) {
             if self.tabs.iter().any(|t| t.id == id) {
+                self.settings_open = false;
                 self.active = id;
                 self.show_active();
                 self.push_state();
             }
         }
 
-        /// Yalnızca etkin sekmeyi görünür yapar ve ona odaklanır.
+        /// Ayarlar açıksa yalnızca ayarlar sayfası, değilse etkin sekme görünür.
         fn show_active(&self) {
             for tab in &self.tabs {
-                let _ = tab.view.set_visible(tab.id == self.active);
+                let _ = tab
+                    .view
+                    .set_visible(!self.settings_open && tab.id == self.active);
             }
-            if let Some(tab) = self.active_tab() {
+            if let Some(view) = &self.settings_view {
+                let _ = view.set_visible(self.settings_open);
+            }
+            if self.settings_open {
+                if let Some(view) = &self.settings_view {
+                    let _ = view.focus();
+                }
+            } else if let Some(tab) = self.active_tab() {
                 let _ = tab.view.focus();
             }
         }
@@ -371,7 +542,9 @@ li span{color:#5f6368;font-size:12px;word-break:break-all}\
         }
 
         fn navigate(&mut self, input: &str) {
-            let url = normalize(input);
+            self.settings_open = false;
+            self.show_active();
+            let url = normalize(input, search_url(&self.ayarlar));
             if let Some(tab) = self.active_tab_mut() {
                 let _ = tab.view.load_url(&url);
                 tab.url = url;
@@ -390,11 +563,88 @@ li span{color:#5f6368;font-size:12px;word-break:break-all}\
             for tab in &self.tabs {
                 let _ = tab.view.set_bounds(content_rect(&self.window));
             }
+            if let Some(view) = &self.settings_view {
+                let _ = view.set_bounds(content_rect(&self.window));
+            }
+        }
+
+        /// Ayarlar sayfasını açar. Sayfa ilk kez açılıyorsa oluşturulur.
+        fn open_settings(&mut self) -> Result<(), wry::Error> {
+            if self.settings_view.is_none() {
+                let ipc_proxy = self.proxy.clone();
+                let view = WebViewBuilder::new()
+                    .with_html(SETTINGS_HTML)
+                    .with_bounds(content_rect(&self.window))
+                    .with_ipc_handler(move |req| {
+                        let _ = ipc_proxy.send_event(UserEvent::SettingsIpc(req.into_body()));
+                    })
+                    .build_as_child(&self.window)?;
+                self.settings_view = Some(view);
+            }
+            self.settings_open = true;
+            self.show_active();
+            self.push_settings();
+            Ok(())
+        }
+
+        /// Ayarlar sayfasına güncel değerleri gönderir.
+        fn push_settings(&self) {
+            if let Some(view) = &self.settings_view {
+                let mut s = self.ayarlar.clone();
+                s["surum"] = json!(env!("CARGO_PKG_VERSION"));
+                let _ = view.evaluate_script(&format!("renderSettings({s})"));
+            }
+        }
+
+        /// Ayarlar sayfasından gelen komutları işler.
+        fn handle_settings(&mut self, body: &str) {
+            let Ok(msg) = serde_json::from_str::<Value>(body) else {
+                return;
+            };
+            match msg["cmd"].as_str().unwrap_or("") {
+                "ready" => self.push_settings(),
+                "close" => {
+                    self.settings_open = false;
+                    self.show_active();
+                    self.push_state();
+                }
+                "set" => {
+                    let key = msg["key"].as_str().unwrap_or("");
+                    if SETTING_KEYS.contains(&key) && valid_setting(key, &msg["value"]) {
+                        self.ayarlar[key] = msg["value"].clone();
+                        self.save_and_apply();
+                    }
+                }
+                "reset" => {
+                    let paket = self.ayarlar["paket"].clone();
+                    self.ayarlar = default_settings();
+                    self.ayarlar["paket"] = paket;
+                    self.save_and_apply();
+                }
+                "clear_history" => {
+                    let _ = std::fs::remove_file(self.dir.join(HISTORY_FILE));
+                }
+                "clear_downloads" => {
+                    let _ = std::fs::remove_file(self.dir.join(DOWNLOADS_FILE));
+                }
+                _ => {}
+            }
+        }
+
+        /// Ayarları diske yazar ve açık sayfalara uygular.
+        fn save_and_apply(&self) {
+            save_settings(&self.dir, &self.ayarlar);
+            let _ = self.toolbar.evaluate_script(&format!(
+                "applyTema({}, {});",
+                self.ayarlar["tema"], self.ayarlar["efektler"]
+            ));
+            self.push_settings();
         }
 
         fn handle(&mut self, event: UserEvent) {
             match event {
                 UserEvent::Ipc(body) => self.handle_command(&body),
+                UserEvent::SettingsIpc(body) => self.handle_settings(&body),
                 UserEvent::PageLoad { id, url, finished } => {
                     let mut record = None;
                     if let Some(tab) = self.tabs.iter_mut().find(|t| t.id == id) {
@@ -438,7 +688,14 @@ li span{color:#5f6368;font-size:12px;word-break:break-all}\
             match msg["cmd"].as_str().unwrap_or("") {
                 "navigate" => {
                     let input = msg["input"].as_str().unwrap_or("").to_string();
-                    self.navigate(&input);
+                    if input.trim().eq_ignore_ascii_case("ayarlar") {
+                        let _ = self.open_settings();
+                    } else {
+                        self.navigate(&input);
+                    }
+                }
+                "open_settings" => {
+                    let _ = self.open_settings();
                 }
                 "min" => self.window.set_minimized(true),
                 "max" => self.window.set_maximized(!self.window.is_maximized()),
@@ -614,9 +871,95 @@ li span{color:#5f6368;font-size:12px;word-break:break-all}\
         format!("data:text/html;charset=utf-8,{}", encode(&html))
     }
 
-    /// Araç çubuğu HTML'i; logo gömülü olarak eklenir.
-    fn toolbar_html() -> String {
-        TOOLBAR_HTML.replace("<!--LOGO_B64-->", LOGO_B64)
+    /// Araç çubuğu HTML'i: logo gömülür, kayıtlı tema ilk açılışta uygulanır.
+    fn toolbar_html(ayarlar: &Value) -> String {
+        let init = format!(
+            "applyTema({}, {});",
+            ayarlar["tema"],
+            ayarlar["efektler"].as_bool().unwrap_or(false)
+        );
+        TOOLBAR_HTML
+            .replace("<!--LOGO_B64-->", LOGO_B64)
+            .replace("__INIT__", &init)
+    }
+
+    /// Varsayılan ayarlar. Kurulum sihirbazının yazdığı dosyayla aynı anahtarları kullanır.
+    fn default_settings() -> Value {
+        json!({
+            "paket": "normal",
+            "tema": "sade",
+            "efektler": false,
+            "ram_tasarrufu": true,
+            "arama_motoru": "duckduckgo",
+            "proxy_tur": "yok",
+            "proxy_host": "",
+            "proxy_port": ""
+        })
+    }
+
+    /// Tek bir ayarın değeri geçerli mi?
+    fn valid_setting(key: &str, v: &Value) -> bool {
+        match key {
+            "efektler" | "ram_tasarrufu" => v.is_boolean(),
+            "tema" => v.as_str().is_some_and(|s| TEMALAR.contains(&s)),
+            "arama_motoru" => v.as_str().is_some_and(|s| ARAMA_MOTORLARI.contains(&s)),
+            "proxy_tur" => v.as_str().is_some_and(|s| PROXY_TURLERI.contains(&s)),
+            "proxy_host" => v
+                .as_str()
+                .is_some_and(|s| s.len() <= 255 && !s.contains(char::is_whitespace)),
+            "proxy_port" => v.as_str().is_some_and(|s| {
+                s.is_empty() || (s.len() <= 5 && s.chars().all(|c| c.is_ascii_digit()))
+            }),
+            _ => false,
+        }
+    }
+
+    /// ayarlar.json okunur. Dosya yoksa ya da bozuksa varsayılanlar kullanılır.
+    fn load_settings(dir: &Path) -> Value {
+        let mut s = default_settings();
+        if let Ok(text) = std::fs::read_to_string(dir.join(SETTINGS_FILE)) {
+            if let Ok(Value::Object(map)) = serde_json::from_str::<Value>(&text) {
+                for (k, v) in map {
+                    let paket_ok = k == "paket" && v.is_string();
+                    if paket_ok || valid_setting(&k, &v) {
+                        s[k.as_str()] = v;
+                    }
+                }
+            }
+        }
+        s
+    }
+
+    fn save_settings(dir: &Path, s: &Value) {
+        let text = serde_json::to_string_pretty(s).unwrap_or_default();
+        let _ = std::fs::write(dir.join(SETTINGS_FILE), text);
+    }
+
+    /// Seçili arama motorunun arama adresi.
+    fn search_url(s: &Value) -> &'static str {
+        match s["arama_motoru"].as_str() {
+            Some("google") => "https://www.google.com/search?q=",
+            Some("bing") => "https://www.bing.com/search?q=",
+            _ => "https://duckduckgo.com/?q=",
+        }
+    }
+
+    /// Proxy ayarı doluysa WebView'e verilecek proxy yapılandırması.
+    fn proxy_config(s: &Value) -> Option<ProxyConfig> {
+        let host = s["proxy_host"].as_str().unwrap_or("").trim();
+        let port = s["proxy_port"].as_str().unwrap_or("").trim();
+        if host.is_empty() || port.is_empty() {
+            return None;
+        }
+        let endpoint = ProxyEndpoint {
+            host: host.to_string(),
+            port: port.to_string(),
+        };
+        match s["proxy_tur"].as_str().unwrap_or("yok") {
+            "http" => Some(ProxyConfig::Http(endpoint)),
+            "socks5" => Some(ProxyConfig::Socks5(endpoint)),
+            _ => None,
+        }
     }
 
     /// Pencere simgesi: logonun 64x64 hali.
@@ -648,7 +991,7 @@ li span{color:#5f6368;font-size:12px;word-break:break-all}\
 
     /// Adres çubuğu girdisini gidilecek adrese çevirir.
     /// Boşluksuz ve noktalı girdi site adresi sayılır; diğerleri arama olur.
-    fn normalize(input: &str) -> String {
+    fn normalize(input: &str, search: &str) -> String {
         let t = input.trim();
         if t.is_empty() {
             return start_url();
@@ -663,7 +1006,7 @@ li span{color:#5f6368;font-size:12px;word-break:break-all}\
         if !t.contains(char::is_whitespace) && t.contains('.') {
             return format!("https://{t}");
         }
-        format!("{SEARCH_ENGINE}{}", encode(t))
+        format!("{search}{}", encode(t))
     }
 
     fn encode(s: &str) -> String {
