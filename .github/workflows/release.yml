@@ -39,6 +39,14 @@ jobs:
         if: matrix.target == 'windows-x64'
         run: cargo build --release --features browser --bin minisearch-browser
 
+      - name: Build installer (Windows only)
+        if: matrix.target == 'windows-x64'
+        shell: pwsh
+        run: |
+          choco install innosetup -y --no-progress
+          & "C:\Program Files (x86)\Inno Setup 6\ISCC.exe" installer\setup.iss
+          if ($LASTEXITCODE -ne 0) { throw "Kurulum dosyası derlenemedi" }
+
       - name: Package
         shell: bash
         run: |
