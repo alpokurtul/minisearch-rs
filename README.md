@@ -19,7 +19,6 @@ Rust ile **sıfırdan** yazılmış, **sıfır dış bağımlılıklı** küçü
 [Releases](https://github.com/alpokurtul/minisearch-rs/releases) sayfasından işletim sisteminize uygun dosyayı indirin:
 
 - Windows: `minisearch-gui-windows-x64.exe` (masaüstü penceresi), `minisearch-windows-x64.exe` (komut satırı)
-- Linux: `minisearch-gui-linux-x64`, `minisearch-linux-x64`
 
 Windows'ta `minisearch-gui-windows-x64.exe` dosyasına çift tıklayın. Açılan pencereden klasör ekleyip arama yapabilirsiniz; sonuca tıklayınca dosya açılır.
 
